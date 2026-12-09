@@ -89,10 +89,15 @@ public actor GameProcess {
         reserved = true
     }
     func release() { reserved = false }
-    public func stopLaunch() -> Bool {
-        guard let process, process.isRunning else { return false }
-        process.terminate()
-        return true
+    public func stopLaunch() async -> Bool {
+        guard let launch = process, launch.isRunning else { return false }
+        launch.terminate()
+        for attempt in 0..<70 {
+            if !launch.isRunning { return true }
+            if attempt == 50 { _ = kill(launch.processIdentifier, SIGKILL) }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return !launch.isRunning
     }
 
     public func endIdleSessions(_ installations: [Installation], crossOver: CrossOver) async {

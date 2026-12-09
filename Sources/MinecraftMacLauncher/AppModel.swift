@@ -12,7 +12,7 @@ final class AppModel: ObservableObject {
     @Published var error: LauncherError?
     @Published var runningGames: Set<GameDefinition> = []
     @Published var quittingGame: GameDefinition?
-    @Published var stalledLaunch: GameDefinition?
+    @Published var launchingGame: GameDefinition?
     private var requestedQuit: GameDefinition?
     @Published var running = false
     private var launching = false
@@ -109,7 +109,7 @@ final class AppModel: ObservableObject {
         launching = true
         defer {
             launching = false
-            stalledLaunch = nil
+            launchingGame = nil
             running = CrossOver.gameRunning()
             runningGames = GameTermination.runningGames(installations: database.installations, crossOver: crossOver)
             if requestedQuit == game { requestedQuit = nil }
@@ -140,7 +140,7 @@ final class AppModel: ObservableObject {
         }
         guard prepared, error == nil, database.installations.first(where: { $0.id == current.id })?.state == .ready else { return }
         requestedQuit = nil
-        running = true; runningGames.insert(game)
+        running = true; runningGames.insert(game); launchingGame = game
         let watchdog = current.game == .bedrock ? Task { await self.reportMissingWindow(current, crossOver: crossOver) } : nil
         do {
             try await diagnostics?.record(.launchStarted)
@@ -157,28 +157,30 @@ final class AppModel: ObservableObject {
         }
     }
     private func reportMissingWindow(_ install: Installation, crossOver: CrossOver) async {
+        var reported = false
         for pass in 1... {
             try? await Task.sleep(for: .seconds(5))
             if Task.isCancelled || !running { return }
             let state = await Task.detached(operation: { BedrockSession.windowState(install, crossOver: crossOver) }).value
-            if state == .unknown { return }
+            if Task.isCancelled || !running { return }
+            if state == .unknown { continue }
             if state == .opened {
                 if error?.code == "GAME_NO_WINDOW" { error = nil }
-                stalledLaunch = nil
                 await recordWindow(install, opened: true)
                 return
             }
-            if pass == 24, error == nil, requestedQuit == nil {
-                if install.usesUntestedVersion { await recordWindow(install, opened: false) }
-                if state == .noGameProcess { stalledLaunch = install.game }
+            if pass >= 24, !reported, error == nil, requestedQuit == nil {
+                reported = true
                 error = MissingWindowReport.error(install, state: state, installations: database.installations)
+                if install.usesUntestedVersion { await recordWindow(install, opened: false) }
             }
         }
     }
     private func recordWindow(_ install: Installation, opened: Bool) async {
         guard let store, let updated = try? await store.recordWindowDuringPlay(install.id, opened: opened),
               let index = database.installations.firstIndex(where: { $0.id == updated.id }) else { return }
-        database.installations[index] = updated
+        database.installations[index].windowOpenedAt = updated.windowOpenedAt
+        database.installations[index].windowMissingAt = updated.windowMissingAt
     }
     func quitGame(_ game: GameDefinition) async {
         guard quittingGame == nil, let crossOver else { return }
@@ -198,8 +200,9 @@ final class AppModel: ObservableObject {
             if runningGames.contains(game) {
                 error = LauncherError("GAME_QUIT_INCOMPLETE", "The game is still exiting.", recovery: "Refresh and retry if it remains unresponsive.")
             } else { message = "Game stopped." }
-        } catch let failure as LauncherError where failure.code == "GAME_PROCESS_NOT_FOUND" && stalledLaunch == game {
-            if await processes.stopLaunch() { message = "Game stopped." } else { requestedQuit = nil; error = failure }
+        } catch let failure as LauncherError where failure.code == "GAME_PROCESS_NOT_FOUND" && launchingGame == game {
+            if await processes.stopLaunch() { message = "Game stopped." }
+            else { error = LauncherError("GAME_QUIT_INCOMPLETE", "The game is still exiting.", recovery: "Refresh and retry if it remains unresponsive.") }
         } catch {
             requestedQuit = nil
             self.error = error as? LauncherError ?? LauncherError("GAME_QUIT_FAILED", "The game could not be stopped.")

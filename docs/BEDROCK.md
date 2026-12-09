@@ -88,9 +88,11 @@ Before Play and after the game exits, while no managed game runs, it stops the
 wineserver of each launcher-owned Bedrock environment and any Wine process still
 working inside it. User bottles and Dungeons environments are never touched.
 If the game shows no window within two minutes, the launcher reports whether its
-game process is running. For an untested version it names the newest other
-installed version to select, preferring one that opened a window on this Mac, and
-marks the version "Did not open a window on this Mac" until it opens one.
+game process is running. For an untested version it names another installed
+version to select: one that opened a window on this Mac, else the tested release,
+else the newest ready version. It marks the untested version "Did not open a window
+on this Mac" until it opens one. While a launch is in flight the X also stops a
+CrossOver launch whose game process never started.
 No Xodus run command, RAM volume, hdiutil ram://, WINE_DLL_FILE_MAP, Python bridge,
 per-launch game decryption, allocator patch or Metal HUD is used.
 
