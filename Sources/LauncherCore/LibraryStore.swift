@@ -163,6 +163,13 @@ public actor LibraryStore {
             var next = database; next.installations[index].state = .failed; try persist(next); throw error
         }
     }
+    /// Runs while the game is running, so it skips the idle check other changes need.
+    public func recordWindow(_ id: UUID, opened: Bool) throws {
+        guard !busy, let index = database.installations.firstIndex(where: { $0.id == id }) else { return }
+        var next = database
+        if opened { next.installations[index].windowOpenedAt = Date() } else { next.installations[index].windowMissingAt = Date() }
+        try persist(next)
+    }
     public func select(_ id: UUID) throws {
         try checkIdle()
         guard let install = database.installations.first(where: { $0.id == id }), install.state == .ready else { throw LauncherError("VERSION_NOT_READY", "Only a verified installation can be selected.") }

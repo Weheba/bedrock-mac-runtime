@@ -158,14 +158,21 @@ final class AppModel: ObservableObject {
         for pass in 1... {
             try? await Task.sleep(for: .seconds(5))
             if Task.isCancelled || !running { return }
-            if await Task.detached(operation: { BedrockSession.hasGameWindow(install, crossOver: crossOver) }).value {
+            let state = await Task.detached(operation: { BedrockSession.windowState(install, crossOver: crossOver) }).value
+            if state == .opened {
                 if error?.code == "GAME_NO_WINDOW" { error = nil }
+                await recordWindow(install, opened: true)
                 return
             }
             if pass == 24, error == nil, requestedQuit == nil {
-                error = LauncherError("GAME_NO_WINDOW", "Minecraft did not open a window.", recovery: "Quit the game, then press Play again.")
+                await recordWindow(install, opened: false)
+                error = MissingWindowReport.error(install, state: state, installations: database.installations)
             }
         }
+    }
+    private func recordWindow(_ install: Installation, opened: Bool) async {
+        guard let store, (try? await store.recordWindow(install.id, opened: opened)) != nil else { return }
+        database = await store.snapshot()
     }
     func quitGame(_ game: GameDefinition) async {
         guard quittingGame == nil, let crossOver else { return }

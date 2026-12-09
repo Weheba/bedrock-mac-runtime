@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- When Bedrock opens no window, the error says whether the game is still running or already closed and, for an untested version, which installed version to select instead.
+- An untested version that opened no window is marked "Did not open a window on this Mac" under Installed versions.
+
 ## 0.4.2 — 2026-11-24
 
 - End each Bedrock session cleanly: stop the environment's wineserver and leftover Wine processes before Play and after the game exits.

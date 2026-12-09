@@ -99,12 +99,12 @@ public enum BedrockSession {
         return rect.width * rect.height >= minimumHiddenWindowArea
     }
 
-    /// True when a process of this installation owns a game window, shown or not.
-    public static func hasGameWindow(_ install: Installation, crossOver: CrossOver) -> Bool {
-        guard let processes = try? GameTermination.snapshot() else { return true }
+    /// Whether a process of this installation owns a game window, shown or not.
+    public static func windowState(_ install: Installation, crossOver: CrossOver) -> GameWindowState {
+        guard let processes = try? GameTermination.snapshot() else { return .opened }
         let pids = Set(processes.filter { GameTermination.matches($0, installation: install, crossOver: crossOver) }.map(\.pid))
-        guard !pids.isEmpty else { return false }
-        guard let windows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return true }
-        return windows.contains { isGameWindow($0, pids: pids) }
+        guard !pids.isEmpty else { return .gameExited }
+        guard let windows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return .opened }
+        return windows.contains { isGameWindow($0, pids: pids) } ? .opened : .noWindow
     }
 }

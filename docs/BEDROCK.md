@@ -87,7 +87,10 @@ unknown services are never killed. The launcher terminates only its own child.
 Before Play and after the game exits, while no managed game runs, it stops the
 wineserver of each launcher-owned Bedrock environment and any Wine process still
 working inside it. User bottles and Dungeons environments are never touched.
-If the game shows no window within two minutes, the launcher reports it.
+If the game shows no window within two minutes, the launcher reports whether it is
+still running or already closed. For an untested version it names the newest other
+installed version to select, preferring one that opened a window on this Mac, and
+marks the version "Did not open a window on this Mac" until it opens one.
 No Xodus run command, RAM volume, hdiutil ram://, WINE_DLL_FILE_MAP, Python bridge,
 per-launch game decryption, allocator patch or Metal HUD is used.
 
