@@ -12,6 +12,7 @@ final class AppModel: ObservableObject {
     @Published var error: LauncherError?
     @Published var runningGames: Set<GameDefinition> = []
     @Published var quittingGame: GameDefinition?
+    @Published var stalledLaunch: GameDefinition?
     private var requestedQuit: GameDefinition?
     @Published var running = false
     private var launching = false
@@ -108,6 +109,7 @@ final class AppModel: ObservableObject {
         launching = true
         defer {
             launching = false
+            stalledLaunch = nil
             running = CrossOver.gameRunning()
             runningGames = GameTermination.runningGames(installations: database.installations, crossOver: crossOver)
             if requestedQuit == game { requestedQuit = nil }
@@ -159,20 +161,24 @@ final class AppModel: ObservableObject {
             try? await Task.sleep(for: .seconds(5))
             if Task.isCancelled || !running { return }
             let state = await Task.detached(operation: { BedrockSession.windowState(install, crossOver: crossOver) }).value
+            if state == .unknown { return }
             if state == .opened {
                 if error?.code == "GAME_NO_WINDOW" { error = nil }
+                stalledLaunch = nil
                 await recordWindow(install, opened: true)
                 return
             }
             if pass == 24, error == nil, requestedQuit == nil {
-                await recordWindow(install, opened: false)
+                if install.usesUntestedVersion { await recordWindow(install, opened: false) }
+                if state == .noGameProcess { stalledLaunch = install.game }
                 error = MissingWindowReport.error(install, state: state, installations: database.installations)
             }
         }
     }
     private func recordWindow(_ install: Installation, opened: Bool) async {
-        guard let store, (try? await store.recordWindowDuringPlay(install.id, opened: opened)) != nil else { return }
-        database = await store.snapshot()
+        guard let store, let updated = try? await store.recordWindowDuringPlay(install.id, opened: opened),
+              let index = database.installations.firstIndex(where: { $0.id == updated.id }) else { return }
+        database.installations[index] = updated
     }
     func quitGame(_ game: GameDefinition) async {
         guard quittingGame == nil, let crossOver else { return }
@@ -192,6 +198,8 @@ final class AppModel: ObservableObject {
             if runningGames.contains(game) {
                 error = LauncherError("GAME_QUIT_INCOMPLETE", "The game is still exiting.", recovery: "Refresh and retry if it remains unresponsive.")
             } else { message = "Game stopped." }
+        } catch let failure as LauncherError where failure.code == "GAME_PROCESS_NOT_FOUND" && stalledLaunch == game {
+            if await processes.stopLaunch() { message = "Game stopped." } else { requestedQuit = nil; error = failure }
         } catch {
             requestedQuit = nil
             self.error = error as? LauncherError ?? LauncherError("GAME_QUIT_FAILED", "The game could not be stopped.")

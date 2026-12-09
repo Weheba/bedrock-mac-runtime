@@ -89,6 +89,11 @@ public actor GameProcess {
         reserved = true
     }
     func release() { reserved = false }
+    public func stopLaunch() -> Bool {
+        guard let process, process.isRunning else { return false }
+        process.terminate()
+        return true
+    }
 
     public func endIdleSessions(_ installations: [Installation], crossOver: CrossOver) async {
         await endIdle { mayContinue in await BedrockSession.endIdle(installations, crossOver: crossOver, while: mayContinue) }

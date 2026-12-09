@@ -163,11 +163,13 @@ public actor LibraryStore {
             var next = database; next.installations[index].state = .failed; try persist(next); throw error
         }
     }
-    public func recordWindowDuringPlay(_ id: UUID, opened: Bool) throws {
+    @discardableResult
+    public func recordWindowDuringPlay(_ id: UUID, opened: Bool) throws -> Installation {
         guard let index = database.installations.firstIndex(where: { $0.id == id }) else { throw LauncherError("VERSION_MISSING", "Installation is unavailable.") }
         var next = database
         if opened { next.installations[index].windowOpenedAt = Date() } else { next.installations[index].windowMissingAt = Date() }
         try persist(next)
+        return next.installations[index]
     }
     public func select(_ id: UUID) throws {
         try checkIdle()

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- When Bedrock opens no window, the error says whether the game is still running or already closed and, for an untested version, which installed version to select instead.
+- When Bedrock opens no window, the error says whether its game process is running, the X can stop a launch that never started the game, and, for an untested version, which installed version to select instead.
 - An untested version that opened no window is marked "Did not open a window on this Mac" under Installed versions.
 
 ## 0.4.2 — 2026-11-24

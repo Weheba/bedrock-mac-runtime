@@ -27,18 +27,22 @@ final class MissingWindowReportTests: XCTestCase {
         XCTAssertEqual(MissingWindowReport.fallback(for: broken, installations: [broken, failed, unseen, opened])?.id, opened.id)
         XCTAssertEqual(MissingWindowReport.fallback(for: broken, installations: [broken, failed, unseen])?.id, unseen.id)
         XCTAssertNil(MissingWindowReport.fallback(for: broken, installations: [broken, failed, bedrock("1.26.6005.0", state: .failed)]))
+        let tested = bedrock(GameDefinition.bedrock.baseline)
+        XCTAssertEqual(MissingWindowReport.fallback(for: broken, installations: [bedrock("1.26.7100.0"), broken, tested])?.id, tested.id)
     }
 
     func testUntestedVersionWithoutAnyOtherVersionSuggestsTheTestedRelease() {
         let broken = bedrock("1.26.7003.0")
-        let error = MissingWindowReport.error(broken, state: .gameExited, installations: [broken])
-        XCTAssertEqual(error.message, "Minecraft 1.26.7003.0 closed before it opened a window.")
-        XCTAssertEqual(error.recovery, "1.26.7003.0 is not tested on Mac yet. Press the X next to Game running, then install the latest tested version, 1.26.5203.0.")
+        let error = MissingWindowReport.error(broken, state: .noGameProcess, installations: [broken])
+        XCTAssertEqual(error.message, "Minecraft 1.26.7003.0 has no game process and no window after 2 minutes.")
+        XCTAssertEqual(error.recovery, "1.26.7003.0 is not tested on Mac yet. Quit it with the X next to Game running, then select or install the latest tested version, 1.26.5203.0.")
     }
 
     func testTestedVersionAsksForAnotherTry() {
         let tested = bedrock(GameDefinition.bedrock.baseline)
         XCTAssertEqual(MissingWindowReport.error(tested, state: .noWindow, installations: [tested]).recovery, "Quit it with the X next to Game running, then press Play again.")
+        var missed = tested; missed.windowMissingAt = Date()
+        XCTAssertFalse(missed.failedToOpenWindow)
     }
 
     func testWindowOutcomeIsKeptAndALaterWindowClearsTheFailure() async throws {
@@ -64,10 +68,10 @@ final class MissingWindowReportTests: XCTestCase {
     }
 
     func testInstallationsSavedBeforeWindowTrackingStillDecode() throws {
-        let install = bedrock("1.26.6501.0")
+        let install = bedrock("1.26.6501.0", opened: Date(), missing: Date())
         var object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(install)) as! [String: Any]
-        XCTAssertNil(object["windowOpenedAt"]); XCTAssertNil(object["windowMissingAt"])
+        XCTAssertNotNil(object.removeValue(forKey: "windowOpenedAt")); XCTAssertNotNil(object.removeValue(forKey: "windowMissingAt"))
         let decoded = try JSONDecoder().decode(Installation.self, from: JSONSerialization.data(withJSONObject: object))
-        XCTAssertFalse(decoded.failedToOpenWindow)
+        XCTAssertNil(decoded.windowOpenedAt); XCTAssertFalse(decoded.failedToOpenWindow)
     }
 }

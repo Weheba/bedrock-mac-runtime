@@ -56,7 +56,7 @@ public struct Installation: Codable, Identifiable, Sendable, Equatable {
     public var windowOpenedAt: Date?
     public var windowMissingAt: Date?
     public var failedToOpenWindow: Bool {
-        guard let missing = windowMissingAt else { return false }
+        guard usesUntestedVersion, let missing = windowMissingAt else { return false }
         return windowOpenedAt.map { $0 < missing } ?? true
     }
     public var diskBytes: Int64

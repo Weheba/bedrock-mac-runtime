@@ -228,11 +228,11 @@ struct GameView: View {
                         if model.current(for: game) != nil { await model.play(game: game) }
                         else { section = .versions }
                     } } label: {
-                        Label(model.runningGames.contains(game) ? "Game running" : model.current(for: game) != nil ? "Play" : installations.isEmpty ? "Install a Version" : "Select Version", systemImage: "play.fill")
+                        Label(model.runningGames.contains(game) || model.stalledLaunch == game ? "Game running" : model.current(for: game) != nil ? "Play" : installations.isEmpty ? "Install a Version" : "Select Version", systemImage: "play.fill")
                             .font(.system(size: 16, weight: .bold)).frame(minWidth: 125).padding(.vertical, 9)
                     }.buttonStyle(.borderedProminent).tint(LauncherArtwork.accent)
                         .disabled(model.busy || model.running)
-                    if model.runningGames.contains(game) {
+                    if model.runningGames.contains(game) || model.stalledLaunch == game {
                         Button { Task { await model.quitGame(game) } } label: {
                             Image(systemName: "xmark").font(.system(size: 14, weight: .bold))
                                 .frame(width: 22, height: 22).padding(.vertical, 9)

@@ -100,10 +100,10 @@ public enum BedrockSession {
     }
 
     public static func windowState(_ install: Installation, crossOver: CrossOver) -> GameWindowState {
-        guard let processes = try? GameTermination.snapshot() else { return .opened }
+        guard let processes = try? GameTermination.snapshot() else { return .unknown }
         let pids = Set(processes.filter { GameTermination.matches($0, installation: install, crossOver: crossOver) }.map(\.pid))
-        guard !pids.isEmpty else { return .gameExited }
-        guard let windows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return .opened }
+        guard !pids.isEmpty else { return .noGameProcess }
+        guard let windows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return .unknown }
         return windows.contains { isGameWindow($0, pids: pids) } ? .opened : .noWindow
     }
 }
