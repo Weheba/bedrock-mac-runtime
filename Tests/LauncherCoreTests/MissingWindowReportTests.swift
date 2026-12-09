@@ -50,11 +50,11 @@ final class MissingWindowReportTests: XCTestCase {
         var database = LibraryDatabase(); database.installations = [install]
         try FileSafety.write(database, to: root.appendingPathComponent("library.json"))
         let store = try LibraryStore(root: root, runtimeTests: false, isGameRunning: { true })
-        try await store.recordWindow(install.id, opened: false)
+        try await store.recordWindowDuringPlay(install.id, opened: false)
         var saved = await store.snapshot().installations[0]
         XCTAssertTrue(saved.failedToOpenWindow)
         try await Task.sleep(for: .milliseconds(10))
-        try await store.recordWindow(install.id, opened: true)
+        try await store.recordWindowDuringPlay(install.id, opened: true)
         saved = await store.snapshot().installations[0]
         XCTAssertFalse(saved.failedToOpenWindow)
         XCTAssertNotNil(saved.windowMissingAt)

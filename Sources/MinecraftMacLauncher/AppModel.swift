@@ -171,7 +171,7 @@ final class AppModel: ObservableObject {
         }
     }
     private func recordWindow(_ install: Installation, opened: Bool) async {
-        guard let store, (try? await store.recordWindow(install.id, opened: opened)) != nil else { return }
+        guard let store, (try? await store.recordWindowDuringPlay(install.id, opened: opened)) != nil else { return }
         database = await store.snapshot()
     }
     func quitGame(_ game: GameDefinition) async {

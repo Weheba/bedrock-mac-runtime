@@ -99,7 +99,6 @@ public enum BedrockSession {
         return rect.width * rect.height >= minimumHiddenWindowArea
     }
 
-    /// Whether a process of this installation owns a game window, shown or not.
     public static func windowState(_ install: Installation, crossOver: CrossOver) -> GameWindowState {
         guard let processes = try? GameTermination.snapshot() else { return .opened }
         let pids = Set(processes.filter { GameTermination.matches($0, installation: install, crossOver: crossOver) }.map(\.pid))
