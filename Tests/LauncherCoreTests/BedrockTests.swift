@@ -111,7 +111,8 @@ final class BedrockTests: XCTestCase {
         XCTAssertTrue(text.contains("x86_64-windows\\\\wintypes.dll"))
         XCTAssertFalse(text.contains("system32"))
         let classes = try JSONDecoder().decode([String:String].self, from: Data(contentsOf: runtime.appendingPathComponent("classes.json")))
-        XCTAssertEqual(text.components(separatedBy: "[HKEY_LOCAL_MACHINE").count - 1, classes.count)
+        XCTAssertEqual(text.components(separatedBy: "[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\WindowsRuntime\\ActivatableClassId\\").count - 1, classes.count)
+        XCTAssertTrue(text.contains("[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\Minecraft.Windows.exe]\n\"GlobalFlag\"=dword:00000030\n"))
         try Data("{\"Windows.Foundation.Metadata.ApiInformation\":\"untrusted.dll\"}".utf8).write(to: runtime.appendingPathComponent("classes.json"))
         XCTAssertThrowsError(try BedrockRuntime.registrationData(runtime: runtime))
     }

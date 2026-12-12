@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 — 2026-12-12
 
+- Fix Bedrock hanging at start with a black or missing window (GAME_NO_WINDOW). The game now runs with heap checking, which stops a memory overrun during Xbox sign-in from deadlocking it.
 - When Bedrock opens no window, the error says whether its game process is running, the X can stop a launch that never started the game, and, for an untested version, which installed version to select instead.
 - An untested version that opened no window is marked "Did not open a window on this Mac" under Installed versions.
 
