@@ -53,6 +53,12 @@ public struct Installation: Codable, Identifiable, Sendable, Equatable {
     public var isOfficialManaged: Bool { managed && compatibilityProfile.hasPrefix(gameId + "-managed-") }
     public let installedAt: Date
     public var lastSuccessfulTest: Date?
+    public var windowOpenedAt: Date?
+    public var windowMissingAt: Date?
+    public var failedToOpenWindow: Bool {
+        guard usesUntestedVersion, let missing = windowMissingAt else { return false }
+        return windowOpenedAt.map { $0 < missing } ?? true
+    }
     public var diskBytes: Int64
     public init(id: UUID = UUID(), game: GameDefinition = .dungeons2, version: String, path: URL, bottle: String, managed: Bool,
                 state: InstallState = .testing, hashes: [String: String] = [:], compatibilityProfile: String = "", diskBytes: Int64 = 0) {

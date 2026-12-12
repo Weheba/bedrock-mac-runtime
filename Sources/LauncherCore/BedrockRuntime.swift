@@ -100,6 +100,10 @@ public enum BedrockRuntime {
             let path = "Z:" + runtime.appendingPathComponent("x86_64-windows/" + dll).path.replacingOccurrences(of: "/", with: "\\")
             registry += "[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\WindowsRuntime\\ActivatableClassId\\\(name)]\n\"DllPath\"=\"\(path.replacingOccurrences(of: "\\", with: "\\\\"))\"\n\n"
         }
+        // FLG_HEAP_ENABLE_TAIL_CHECK | FLG_HEAP_ENABLE_FREE_CHECK: without the padding these add,
+        // a heap overrun during Xbox sign-in deadlocks the game on the process heap lock before
+        // it opens a window.
+        registry += "[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\Minecraft.Windows.exe]\n\"GlobalFlag\"=dword:00000030\n\n"
         registry += "[HKEY_CURRENT_USER\\Software\\Wine\\WineDbg]\n\"ShowCrashDialog\"=dword:00000000\n"
         return registry.data(using: .utf16)!
     }

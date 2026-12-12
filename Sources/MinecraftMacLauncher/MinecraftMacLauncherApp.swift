@@ -214,7 +214,7 @@ struct GameView: View {
                         }.buttonStyle(.plain).accessibilityIdentifier("versions.toggle")
                         Spacer(minLength: 0)
                         VStack(alignment: .trailing, spacing: 5) {
-                            Text(model.current(for: game).map { $0.state != .ready ? "Verification needed" : $0.usesUntestedVersion ? "Not tested · may work" : "Ready to play" } ?? "Choose a version").font(.callout.weight(.medium))
+                            Text(model.current(for: game).map { $0.state != .ready ? "Verification needed" : $0.failedToOpenWindow ? "Did not open a window on this Mac" : $0.usesUntestedVersion ? "Not tested · may work" : "Ready to play" } ?? "Choose a version").font(.callout.weight(.medium))
                             Text(model.accounts[game]?.gamertag ?? "Microsoft account").font(.caption).foregroundStyle(.secondary)
                         }
                     } else {
@@ -228,11 +228,11 @@ struct GameView: View {
                         if model.current(for: game) != nil { await model.play(game: game) }
                         else { section = .versions }
                     } } label: {
-                        Label(model.runningGames.contains(game) ? "Game running" : model.current(for: game) != nil ? "Play" : installations.isEmpty ? "Install a Version" : "Select Version", systemImage: "play.fill")
+                        Label(model.runningGames.contains(game) || model.launchingGame == game ? "Game running" : model.current(for: game) != nil ? "Play" : installations.isEmpty ? "Install a Version" : "Select Version", systemImage: "play.fill")
                             .font(.system(size: 16, weight: .bold)).frame(minWidth: 125).padding(.vertical, 9)
                     }.buttonStyle(.borderedProminent).tint(LauncherArtwork.accent)
                         .disabled(model.busy || model.running)
-                    if model.runningGames.contains(game) {
+                    if model.runningGames.contains(game) || model.launchingGame == game {
                         Button { Task { await model.quitGame(game) } } label: {
                             Image(systemName: "xmark").font(.system(size: 14, weight: .bold))
                                 .frame(width: 22, height: 22).padding(.vertical, 9)
@@ -392,7 +392,9 @@ struct VersionsView: View {
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(spacing: 8) {
                                 Text(install.version).font(.headline).monospacedDigit()
-                                if install.usesUntestedVersion {
+                                if install.failedToOpenWindow {
+                                    Label("Did not open a window on this Mac", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+                                } else if install.usesUntestedVersion {
                                     Label("Not tested · may work", systemImage: "flask").font(.caption).foregroundStyle(.secondary)
                                 } else if install.version == game.baseline {
                                     Text("Latest tested").font(.caption).foregroundStyle(.secondary)
